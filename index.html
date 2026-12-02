@@ -184,11 +184,13 @@ function show(){const k=Math.max(1,Math.min(100000,parseInt(n.value)||1));
  document.getElementById('rng').textContent=(f(odds(P.lo,k))===f(odds(P.hi,k))?'':'range ')+rg(odds(P.lo,k),odds(P.hi,k))+' for '+k.toLocaleString()+(k===1?' person':' people');
  $('cnt').textContent='Expected number contagious in the room: '+cn(P.mid*k)+' ('+cn(P.lo*k)+' to '+cn(P.hi*k)+').';
  const d=Math.round(m*100)-parseInt(g.value);
+ // No 'N-week-old' here: the header counts weeks since the lab week ENDED ('3 weeks ago') and h
+ // counts week starts (4), so the same screen named the same week two ages.
  const c=nowcast(),nw=$('now');nw.hidden=!c;
  if(c)nw.textContent='That is CDC’s latest week. By this week ('+c.wk+') it is probably '+(c.m>=1.1?'higher':c.m<=1/1.1?'lower':'about the same')+
   ': '+(c.j===1?'carrying the newest doctor-visit trend forward '+c.h+' weeks':'using doctor visits through '+c.thru+(c.h>c.j?' and their trend since':''))+' gives '+ab(odds(c.p,k))+' for '+k.toLocaleString()+(k===1?' person':' people')+' ('+
   rg(odds(Math.min(c.p/c.f,1),k),odds(Math.min(c.p*c.f,1),k))+'), about '+cn(c.p*k)+(k===1?' contagious':' of them contagious')+'. A projection, not a measurement: in past seasons it landed within '+
-  c.f.toFixed(1)+'x of the real share 4 weeks in 5, against '+c.stale.toFixed(1)+'x for the '+c.h+'-week-old number alone.';
+  c.f.toFixed(1)+'x of the real share 4 weeks in 5, against '+c.stale.toFixed(1)+'x for CDC’s latest week alone.';
  document.getElementById('cmp').textContent=Math.abs(d)<=10?'Your gut was close.':
   (d>0?'Higher than your gut, by '+d+' points.':'Lower than your gut, by '+(-d)+' points.');}
 g.oninput=()=>{gv.textContent=g.value+'%';if(!ans.hidden)show();};
