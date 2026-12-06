@@ -39,7 +39,18 @@ export const STEPS = {
   autumn: ['early', () => true, (D, r) => (isCur(D, r) ? 'cur' : crossings(D).get(r.s) === r ? 'past' : 'dim')],
   year: ['year', () => true, (D, r) => (isCur(D, r) ? 'cur' : peaks(D).get(r.s) < latest(D).pos ? 'past' : 'dim')],
   control: ['early', (D, r) => early(D, r), (D, r) => (isCur(D, r) ? 'cur' : r.s === looMaxSeason(D) ? 'past' : 'dim'), true],
+  since: ['early', () => true, (D, r) => (isCur(D, r) ? 'cur' : r === sinceBest(D) ? 'past' : 'dim')],
 };
+
+/* the weeks CDC reported after the story's week (story.json `since`), drawn hollow on the
+ * "since" step only. [] when the build had none. */
+export const since = (D) => D.since || [];
+/* the past season's row with the highest value in the newest `since` week's MMWR week */
+export const sinceBest = memo((D) => {
+  const last = since(D).at(-1);
+  if (!last) return null;
+  return D.rows.filter((r) => !isCur(D, r) && r.ew % 100 === last.ew % 100).reduce((m, r) => (r.pos > m.pos ? r : m), { pos: -1 });
+});
 
 /* the past season with the biggest leave-one-out same-week margin, weeks early_weeks */
 export const looMaxSeason = memo((D) => {
@@ -53,9 +64,17 @@ export const looMaxSeason = memo((D) => {
   return best[1];
 });
 
-export const yMax = (D) => Math.ceil(Math.max(...D.rows.map((r) => r.pos)) / 10) * 10;
+/* MMWR calendar for the since checks: season of an epiweek (week 40 starts it), and the
+ * week after/before (week 52 or 53 rolls over; MMWR 53-week years 2014, 2020, 2025) */
+export const season = (ew) => { const y = Math.floor(ew / 100); return ew % 100 >= 40 ? `${y}-${String(y + 1).slice(2)}` : `${y - 1}-${String(y).slice(2)}`; };
+const LONG = new Set([2014, 2020, 2025]);
+export const nextWeek = (ew) => { const y = Math.floor(ew / 100), w = ew % 100; return w >= (LONG.has(y) ? 53 : 52) ? (y + 1) * 100 + 1 : ew + 1; };
+export const prevWeek = (ew) => { const y = Math.floor(ew / 100), w = ew % 100; return w === 1 ? (y - 1) * 100 + (LONG.has(y - 1) ? 53 : 52) : ew - 1; };
 
-/* -> {win, X, Y, dots: [{x, y, r, fill, op, y0, y1}] in px of a w x h box, same order as D.rows} */
+export const yMax = (D) => Math.ceil(Math.max(...D.rows.map((r) => r.pos), ...since(D).map((r) => r.pos)) / 10) * 10;
+
+/* -> {win, X, Y, dots: [{x, y, r, fill, op, y0, y1}] in px of a w x h box, same order as D.rows,
+ *     extra: the same for since(D), visible on the "since" step only} */
 export function layout(name, D, w, h) {
   const [win, drawn, colour, bars] = STEPS[name] || (() => { throw new Error(`unknown step ${name}`); })();
   const [a, b] = WIN[win], top = yMax(D), pad = 8;
@@ -71,7 +90,11 @@ export function layout(name, D, w, h) {
     return { x, y, r, fill: COL[colour(D, row)], op: inWin && drawn(D, row) ? 1 : 0,
       y0: Math.min(y, pre), y1: Math.max(y, pre) };
   });
-  return { win, X, Y, top, bars: !!bars, dots };
+  const extra = since(D).map((row) => {
+    const mid = row.x + 3, y = Y(row.pos);
+    return { x: X(Math.min(b, Math.max(a, mid))), y, r, fill: COL.cur, op: name === 'since' && mid >= a && mid <= b ? 1 : 0, y0: y, y1: y };
+  });
+  return { win, X, Y, top, bars: !!bars, dots, extra };
 }
 
 export function monthTicks(win) {
