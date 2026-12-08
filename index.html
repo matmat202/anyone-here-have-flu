@@ -18,8 +18,8 @@ h1{font-size:1.5rem;margin:.2rem 0} .sub{color:#666;margin:0 0 1rem}
 label{font-weight:600} input[type=number]{font:inherit;width:6rem;padding:.3rem}
 input[type=range]{width:100%} .rooms button{font:inherit;font-size:.85rem;margin:.15rem;padding:.3rem .55rem;border:1px solid #bbb;border-radius:1rem;background:#f6f6f6}
 .card{border:1px solid #ddd;border-radius:.6rem;padding:1rem;margin:1rem 0}
-.big{font-size:2.6rem;font-weight:700;color:#c62828;line-height:1.1} .range{color:#555}
-#reveal[hidden],#answer[hidden]{display:none} #go{font:inherit;padding:.45rem 1rem;margin-top:.5rem}
+.big{font-size:2.6rem;font-weight:700;color:#c62828;line-height:1.1} .range{color:#555} #estnow{font-size:1.15rem;margin-top:.3rem} #enp{color:#c62828}
+#reveal[hidden],#answer[hidden],#estnow[hidden]{display:none} #go{font:inherit;padding:.45rem 1rem;margin-top:.5rem}
 .row{display:grid;grid-template-columns:4.2rem 1fr 3.4rem;gap:.4rem;align-items:center;font-size:.85rem}
 .row.now{font-weight:700} .track{position:relative;height:.9rem;background:#f2f2f2}
 .track i{position:absolute;left:0;top:0;bottom:0} .peak{background:#e0e0e0} .wk{background:#9e9e9e}
@@ -42,6 +42,7 @@ input[type=range]{width:100%} .rooms button{font:inherit;font-size:.85rem;margin
 <div id="answer" hidden>
 <div class="big" id="est"></div>
 <div class="range" id="rng"></div>
+<div id="estnow" hidden><b id="enp"></b> <span id="enw"></span></div>
 <p id="cnt"></p>
 <p id="cmp"></p>
 <p id="now" hidden></p>
@@ -187,6 +188,9 @@ function show(){const k=Math.max(1,Math.min(100000,parseInt(n.value)||1));
  // No 'N-week-old' here: the header counts weeks since the lab week ENDED ('3 weeks ago') and h
  // counts week starts (4), so the same screen named the same week two ages.
  const c=nowcast(),nw=$('now');nw.hidden=!c;
+ // The reader asked about THIS week; the big number is CDC's latest, 2-3 weeks old. So the
+ // projection gets a headline line of its own, not only the small print below.
+ $('estnow').hidden=!c;if(c){$('enp').textContent=ab(odds(c.p,k));$('enw').textContent='by this week ('+c.wk+'), projected (see below)';}
  if(c)nw.textContent='That is CDC’s latest week. By this week ('+c.wk+') it is probably '+(c.m>=1.1?'higher':c.m<=1/1.1?'lower':'about the same')+
   ': '+(c.j===1?'carrying the newest doctor-visit trend forward '+c.h+' weeks':'using doctor visits through '+c.thru+(c.h>c.j?' and their trend since':''))+' gives '+ab(odds(c.p,k))+' for '+k.toLocaleString()+(k===1?' person':' people')+' ('+
   rg(odds(Math.min(c.p/c.f,1),k),odds(Math.min(c.p*c.f,1),k))+'), about '+cn(c.p*k)+(k===1?' contagious':' of them contagious')+'. A projection, not a measurement: in past seasons it landed within '+
